@@ -17,7 +17,7 @@
     15
   ],
   "tiles": [
-    "https://MuhRifa2024.github.io/vmt-bandung/tiles/{z}/{x}/{y}.pbf"
+    "https://MuhRifa2024.github.io/VMT-GeoJSON/tiles/{z}/{x}/{y}.pbf"
   ],
   "vector_layers": [
     {
