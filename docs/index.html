@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><title>VMT Dunia - Indonesia - Bandung</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--accent:#2563eb;--accent-soft:#e8efff;--text:#1f2937;--muted:#6b7280;--line:#e5e7eb}
+*{box-sizing:border-box}
+html,body,#map{margin:0;height:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#panel{position:absolute;top:14px;left:14px;z-index:2;width:268px;max-width:calc(100vw - 28px);
+  background:rgba(255,255,255,.93);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.18);color:var(--text);font-size:13px;overflow:hidden}
+.head{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}
+.head .logo{font-size:22px}
+.head .t{flex:1;line-height:1.2}
+.head .t b{font-size:15px;display:block}
+.head .t span{font-size:11px;opacity:.85}
+#collapse{border:0;background:rgba(255,255,255,.22);color:#fff;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:14px}
+#collapse:hover{background:rgba(255,255,255,.35)}
+.body{padding:12px 14px 14px;max-height:calc(100vh - 100px);overflow:auto}
+.body.hide{display:none}
+h4{margin:12px 0 6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+h4:first-child{margin-top:0}
+/* tombol lompat */
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 2px;cursor:pointer;
+  font:inherit;color:var(--text);display:flex;flex-direction:column;align-items:center;gap:2px;transition:.15s}
+.seg button .ic{font-size:18px}
+.seg button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.seg button.active{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.4)}
+/* peta dasar */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.cards label{cursor:pointer}
+.cards input{position:absolute;opacity:0;pointer-events:none}
+.cards .c{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:2px solid var(--line);border-radius:10px;
+  font-size:11px;text-align:center;transition:.15s;background:#fff}
+.cards .sw{width:100%;height:26px;border-radius:6px}
+.cards input:checked+.c{border-color:var(--accent);background:var(--accent-soft);font-weight:600}
+.cards input:focus-visible+.c{outline:2px solid var(--accent)}
+/* layer */
+.row{display:flex;align-items:center;gap:8px;padding:5px 0;cursor:pointer}
+.row .dot{width:14px;height:14px;border-radius:4px;flex:none}
+.row .n{flex:1}
+.row small{color:var(--muted);font-size:10px}
+.sw-toggle{position:relative;width:34px;height:20px;flex:none}
+.sw-toggle input{opacity:0;width:0;height:0;position:absolute}
+.sw-toggle i{position:absolute;inset:0;background:#cbd5e1;border-radius:20px;transition:.2s}
+.sw-toggle i:before{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px #0004}
+.sw-toggle input:checked+i{background:var(--accent)}
+.sw-toggle input:checked+i:before{transform:translateX(14px)}
+.sw-toggle input:focus-visible+i{outline:2px solid var(--accent)}
+.foot{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.badge{background:#111827;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-variant-numeric:tabular-nums}
+.foot span{color:var(--muted);font-size:11px}
+</style></head><body>
+<div id="map"></div>
+
+<div id="panel">
+  <div class="head">
+    <div class="logo">🗺️</div>
+    <div class="t"><b>VMT Bandung</b><span>Dunia → Indonesia → Bandung</span></div>
+    <button id="collapse" title="Tutup/buka panel" aria-label="Tutup atau buka panel">–</button>
+  </div>
+  <div class="body" id="body">
+    <h4>Lompat ke</h4>
+    <div class="seg" id="jump">
+      <button data-c="0,20,1" data-k="dunia"><span class="ic">🌍</span>Dunia</button>
+      <button data-c="118,-2,4" data-k="indonesia"><span class="ic">🏝️</span>Indonesia</button>
+      <button data-c="107.5762,-6.8735,15" data-k="bandung"><span class="ic">📍</span>Bandung</button>
+    </div>
+
+    <h4>Peta dasar</h4>
+    <div class="cards">
+      <label><input type="radio" name="bm" value="osm" checked><div class="c"><div class="sw" style="background:linear-gradient(135deg,#f2efe9 40%,#aad3df 40% 60%,#c8facc 60%)"></div>Jalan</div></label>
+      <label><input type="radio" name="bm" value="sat"><div class="c"><div class="sw" style="background:linear-gradient(135deg,#2d4a2b,#6b7f4a 50%,#3b5a7a)"></div>Satelit</div></label>
+      <label><input type="radio" name="bm" value="none"><div class="c"><div class="sw" style="background:#dfe8ee"></div>Kosong</div></label>
+    </div>
+
+    <h4>Layer VMT</h4>
+    <label class="row"><span class="dot" style="background:#c0392b"></span><span class="n">Negara <small>z0–6</small></span>
+      <span class="sw-toggle"><input type="checkbox" data-l="negara-garis" checked><i></i></span></label>
+    <label class="row"><span class="dot" style="background:#8e44ad"></span><span class="n">Provinsi <small>z3–8</small></span>
+      <span class="sw-toggle"><input type="checkbox" data-l="provinsi-garis" checked><i></i></span></label>
+    <label class="row"><span class="dot" style="background:#e67e22"></span><span class="n">Jalan <small>z11+</small></span>
+      <span class="sw-toggle"><input type="checkbox" data-l="jalan" checked><i></i></span></label>
+    <label class="row"><span class="dot" style="background:#2088d4"></span><span class="n">Gedung <small>z11+</small></span>
+      <span class="sw-toggle"><input type="checkbox" data-l="gedung" checked><i></i></span></label>
+
+    <h4>Tampilan</h4>
+    <label class="row"><span class="n">Batas tile (z/x/y)</span>
+      <span class="sw-toggle"><input type="checkbox" id="tb"><i></i></span></label>
+
+    <div class="foot"><span>Level zoom</span><div class="badge" id="zoom">z 15.0</div></div>
+  </div>
+</div>
+
+<script>
+const base = location.href.replace(/index\.html.*$/, '').replace(/[#?].*$/, '').replace(/\/?$/, '/');
+const map = new maplibregl.Map({
+  container: 'map', center: [107.5762, -6.8735], zoom: 14, hash: true,
+  style: { version: 8, sources: {
+    osm: { type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], attribution: '© OpenStreetMap contributors' },
+    sat: { type: 'raster', tileSize: 256, maxzoom: 19,
+      tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Esri World Imagery' },
+    vmt: { type: 'vector', tiles: [base + 'tiles/{z}/{x}/{y}.pbf'], minzoom: 0, maxzoom: 17 } },
+  layers: [
+    { id: 'bg',  type: 'background', paint: { 'background-color': '#dfe8ee' } },
+    { id: 'osm', type: 'raster', source: 'osm' },
+    { id: 'sat', type: 'raster', source: 'sat', layout: { visibility: 'none' } },
+    { id: 'negara-garis', type: 'line', source: 'vmt', 'source-layer': 'negara', maxzoom: 7,
+      paint: { 'line-color': '#c0392b', 'line-width': 1.2 } },
+    { id: 'provinsi-garis', type: 'line', source: 'vmt', 'source-layer': 'provinsi', minzoom: 3, maxzoom: 9,
+      paint: { 'line-color': '#8e44ad', 'line-width': 1, 'line-dasharray': [3, 2] } },
+    { id: 'jalan', type: 'line', source: 'vmt', 'source-layer': 'jalan', minzoom: 11,
+      paint: { 'line-color': '#e67e22', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, .4, 18, 5] } },
+    { id: 'gedung', type: 'fill', source: 'vmt', 'source-layer': 'gedung', minzoom: 11,
+      filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': '#2088d4', 'fill-opacity': .75 } }
+  ] }
+});
+map.addControl(new maplibregl.NavigationControl(), 'top-right');
+map.addControl(new maplibregl.ScaleControl());
+
+// tombol lompat
+document.querySelectorAll('#jump button').forEach(b => b.onclick = () => {
+  const [lng, lat, z] = b.dataset.c.split(',').map(Number);
+  map.flyTo({ center: [lng, lat], zoom: z, duration: 2500 }); });
+// peta dasar
+document.querySelectorAll('[name=bm]').forEach(r => r.onchange = () => {
+  map.setLayoutProperty('osm', 'visibility', r.value === 'osm' ? 'visible' : 'none');
+  map.setLayoutProperty('sat', 'visibility', r.value === 'sat' ? 'visible' : 'none'); });
+// layer VMT
+document.querySelectorAll('[data-l]').forEach(c => c.onchange = () =>
+  map.setLayoutProperty(c.dataset.l, 'visibility', c.checked ? 'visible' : 'none'));
+// batas tile
+document.getElementById('tb').onchange = e => map.showTileBoundaries = e.target.checked;
+// buka/tutup panel
+const body = document.getElementById('body'), col = document.getElementById('collapse');
+col.onclick = () => { body.classList.toggle('hide'); col.textContent = body.classList.contains('hide') ? '+' : '–'; };
+// badge zoom + tombol aktif sesuai level zoom
+function sync() {
+  const z = map.getZoom();
+  document.getElementById('zoom').textContent = 'z ' + z.toFixed(1);
+  const k = z < 3.5 ? 'dunia' : z < 10 ? 'indonesia' : 'bandung';
+  document.querySelectorAll('#jump button').forEach(b => b.classList.toggle('active', b.dataset.k === k));
+}
+map.on('move', sync); sync();
+</script></body></html>

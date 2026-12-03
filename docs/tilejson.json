@@ -1,0 +1,44 @@
+{
+  "tilejson": "2.2.0",
+  "name": "vmt-bandung",
+  "format": "pbf",
+  "scheme": "xyz",
+  "minzoom": 0,
+  "maxzoom": 17,
+  "bounds": [
+    -180,
+    -85,
+    180,
+    85
+  ],
+  "center": [
+    107.5762,
+    -6.8735,
+    15
+  ],
+  "tiles": [
+    "https://MuhRifa2024.github.io/vmt-bandung/tiles/{z}/{x}/{y}.pbf"
+  ],
+  "vector_layers": [
+    {
+      "id": "negara",
+      "minzoom": 0,
+      "maxzoom": 6
+    },
+    {
+      "id": "provinsi",
+      "minzoom": 3,
+      "maxzoom": 8
+    },
+    {
+      "id": "jalan",
+      "minzoom": 0,
+      "maxzoom": 17
+    },
+    {
+      "id": "gedung",
+      "minzoom": 0,
+      "maxzoom": 17
+    }
+  ]
+}
