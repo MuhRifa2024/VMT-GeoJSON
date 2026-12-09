@@ -1,0 +1,82 @@
+{
+  "version": 8,
+  "name": "VMT Bandung",
+  "sources": {
+    "osm": {
+      "type": "raster",
+      "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+      "tileSize": 256,
+      "maxzoom": 19,
+      "attribution": "© OpenStreetMap contributors"
+    },
+    "sat": {
+      "type": "raster",
+      "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      "tileSize": 256,
+      "maxzoom": 19,
+      "attribution": "Esri World Imagery"
+    },
+    "vmt": {
+      "type": "vector",
+      "tiles": ["https://MuhRifa2024.github.io/VMT-GeoJSON/tiles/{z}/{x}/{y}.pbf"],
+      "scheme": "xyz",
+      "minzoom": 0,
+      "maxzoom": 17
+    }
+  },
+  "layers": [
+    {
+      "id": "bg",
+      "type": "background",
+      "paint": { "background-color": "#dfe8ee" }
+    },
+    {
+      "id": "osm",
+      "type": "raster",
+      "source": "osm"
+    },
+    {
+      "id": "sat",
+      "type": "raster",
+      "source": "sat",
+      "layout": { "visibility": "none" }
+    },
+    {
+      "id": "negara-garis",
+      "type": "line",
+      "source": "vmt",
+      "source-layer": "negara",
+      "maxzoom": 7,
+      "paint": { "line-color": "#c0392b", "line-width": 1.2 }
+    },
+    {
+      "id": "provinsi-garis",
+      "type": "line",
+      "source": "vmt",
+      "source-layer": "provinsi",
+      "minzoom": 3,
+      "maxzoom": 9,
+      "paint": { "line-color": "#8e44ad", "line-width": 1, "line-dasharray": [3, 2] }
+    },
+    {
+      "id": "jalan",
+      "type": "line",
+      "source": "vmt",
+      "source-layer": "jalan",
+      "minzoom": 11,
+      "paint": {
+        "line-color": "#e67e22",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11, 0.4, 18, 5]
+      }
+    },
+    {
+      "id": "gedung",
+      "type": "fill",
+      "source": "vmt",
+      "source-layer": "gedung",
+      "minzoom": 11,
+      "filter": ["==", "$type", "Polygon"],
+      "paint": { "fill-color": "#2088d4", "fill-opacity": 0.75 }
+    }
+  ]
+}

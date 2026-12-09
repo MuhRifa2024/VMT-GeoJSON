@@ -1,5 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">VMT Bandung</string>
-    <string name="map_placeholder">Peta akan tampil di sini (Fase 3)</string>
+
+    <!-- Panel kontrol peta -->
+    <string name="panel_subtitle">Dunia → Indonesia → Bandung</string>
+    <string name="panel_toggle">Tutup atau buka panel</string>
+    <string name="panel_collapse">–</string>
+    <string name="panel_expand">+</string>
+    <string name="section_jump">Lompat ke</string>
+    <string name="jump_world">Dunia</string>
+    <string name="jump_indonesia">Indonesia</string>
+    <string name="jump_bandung">Bandung</string>
+    <string name="section_basemap">Peta dasar</string>
+    <string name="basemap_osm">Jalan</string>
+    <string name="basemap_sat">Satelit</string>
+    <string name="basemap_none">Kosong</string>
+    <string name="section_layers">Layer VMT</string>
+    <string name="layer_negara">Negara (z0–7)</string>
+    <string name="layer_provinsi">Provinsi (z3–9)</string>
+    <string name="layer_jalan">Jalan (z11+)</string>
+    <string name="layer_gedung">Gedung (z11+)</string>
+    <string name="zoom_level">Level zoom</string>
+
+    <!-- Atribusi peta dasar -->
+    <string name="attribution_osm">© OpenStreetMap contributors</string>
+    <string name="attribution_sat">Esri World Imagery</string>
+
+    <!-- Kesalahan peta -->
+    <string name="map_error_title">Peta gagal dimuat</string>
+    <string name="map_error_offline">Tidak ada koneksi internet. Peta membutuhkan internet untuk memuat tile.</string>
+    <string name="map_error_load">Terjadi kesalahan saat memuat peta: %1$s</string>
+    <string name="action_retry">Coba lagi</string>
+    <string name="action_back">Kembali</string>
+    <string name="network_lost">Koneksi internet terputus. Tile baru tidak dapat dimuat.</string>
 </resources>

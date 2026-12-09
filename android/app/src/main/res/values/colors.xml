@@ -4,4 +4,12 @@
     <color name="ic_launcher_background">#2088D4</color>
     <!-- Sama dengan variabel croot-bg tema kampus agar tepi layar menyatu dengan halaman. -->
     <color name="landing_background">#F5F5F1</color>
+
+    <!-- Panel kontrol peta, mengikuti warna peta web. -->
+    <color name="panel_header">#2563EB</color>
+    <color name="accent">#2563EB</color>
+    <color name="text_main">#1F2937</color>
+    <color name="text_muted">#6B7280</color>
+    <color name="line">#E5E7EB</color>
+    <color name="attribution_background">#CCFFFFFF</color>
 </resources>
