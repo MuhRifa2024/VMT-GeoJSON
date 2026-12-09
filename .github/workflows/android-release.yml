@@ -1,0 +1,147 @@
+# Rilis otomatis: setiap push ke main yang berhasil dibangun menaikkan tag vX.Y.Z (patch)
+# dan membuat GitHub Release berisi APK bertanda tangan dan checksum SHA-256.
+# Tag baru dibuat di job "release", jadi build yang gagal tidak pernah meninggalkan tag atau Release.
+name: Android release
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - 'data/**'
+      - 'build-tiles.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - '**/*.md'
+
+# Satu grup tetap tanpa pembatalan, supaya dua push beruntun tidak berebut nomor tag.
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Hitung versi berikutnya
+        id: version
+        shell: bash
+        run: |
+          git fetch --tags --force
+          last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1)
+          if [ -z "$last" ]; then
+            next="v0.1.0"
+          else
+            IFS=. read -r MAJ MIN PAT <<< "${last#v}"
+            next="v${MAJ}.${MIN}.$((PAT+1))"
+          fi
+          IFS=. read -r NMAJ NMIN NPAT <<< "${next#v}"
+          code=$((NMAJ*10000 + NMIN*100 + NPAT))
+          echo "Tag terakhir: ${last:-tidak ada}; rilis berikutnya: $next (versionCode $code)"
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "name=${next#v}" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.8.1'
+
+      - name: Salin data jalan ke assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp data/jalan-radius-5km-lines.geojson android/app/src/main/assets/jalan.geojson
+
+      # Nilai secrets tidak pernah dicetak; hanya keberadaannya yang diperiksa.
+      - name: Pasang keystore sementara
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret KEYSTORE_BASE64 belum diisi. Lihat android/README.md bagian Penandatanganan."
+            exit 1
+          fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+
+      - name: Tes unit dan build APK release
+        working-directory: android
+        shell: bash
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}/release.keystore
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: >-
+          gradle testDebugUnitTest assembleRelease --no-daemon
+          -PversionName=${{ steps.version.outputs.name }}
+          -PversionCode=${{ steps.version.outputs.code }}
+
+      - name: Verifikasi tanda tangan dan siapkan berkas rilis
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::APK release bertanda tangan tidak ditemukan di $apk"
+            ls -l android/app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+          buildtools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n1)
+          "${buildtools}apksigner" verify --verbose "$apk"
+          mkdir -p dist
+          cp "$apk" "dist/vmt-$TAG.apk"
+          (cd dist && sha256sum "vmt-$TAG.apk" > "vmt-$TAG.apk.sha256")
+          ls -l dist
+
+      - name: Unggah berkas rilis
+        uses: actions/upload-artifact@v7
+        with:
+          name: vmt-release
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Hapus keystore sementara
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Unduh berkas rilis
+        uses: actions/download-artifact@v8
+        with:
+          name: vmt-release
+          path: dist
+
+      - name: Buat tag dan GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/* \
+            --target "$GITHUB_SHA" \
+            --title "$TAG" \
+            --generate-notes

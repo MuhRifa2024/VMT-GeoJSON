@@ -2,13 +2,109 @@
 
 Aplikasi Android yang menampilkan tile vektor VMT (dunia, Indonesia, Bandung) dengan MapLibre Native. Semua proses build berjalan di GitHub Actions; tidak ada build di laptop.
 
-Dokumen ini akan dilengkapi per fase (daftar secrets, cara memulihkan rilis gagal, hasil ukur rute). Saat ini berisi hasil Fase 0 sampai 3B.
+Yang dikerjakan pemilik di laptop hanya: mengedit file, `git commit`, `git push`, dan mengunduh APK.
 
-## Mengunduh dan memasang APK debug
+## Isi folder
+
+| Lokasi | Isi |
+| --- | --- |
+| `android/app/src/main/java/com/muhrifa/vmt/` | `LandingActivity` (WebView landing), `MapActivity` (peta) |
+| `android/app/src/main/java/com/muhrifa/vmt/routing/` | Kode rute: `RoadSpeeds`, `Graph`, `Router`, `GraphLoader`, `RouteController` |
+| `android/app/src/test/` | Tes unit rute |
+| `android/app/src/main/assets/` | `style.json` (style peta) dan `landing/` (halaman Croot) |
+| `.github/workflows/android-debug.yml` | Build debug untuk branch selain `main` dan pull request |
+| `.github/workflows/android-release.yml` | Rilis otomatis dari `main` |
+
+## Memasang APK di HP
+
+### APK rilis (untuk dipakai)
+
+1. Buka halaman **Releases** di repo GitHub, pilih rilis teratas, lalu unduh `vmt-vX.Y.Z.apk`.
+2. (Opsional) Cocokkan checksum dengan isi `vmt-vX.Y.Z.apk.sha256`.
+3. Buka file APK di HP dan izinkan "Instal dari sumber tidak dikenal" bila diminta.
+4. Versi rilis berikutnya bisa langsung dipasang menimpa versi lama, karena ditandatangani keystore yang sama.
+
+### APK debug (untuk mencoba branch)
 
 1. Push ke branch selain `main` (misalnya `android-app`). Workflow **Android debug** berjalan otomatis.
 2. Buka tab **Actions** di GitHub, pilih run terbaru yang hijau, lalu unduh artifact `vmt-debug-apk` di bagian bawah halaman. Isinya file ZIP berisi `app-debug.apk`.
 3. Pindahkan `app-debug.apk` ke HP (kabel, Google Drive, atau Telegram ke diri sendiri), buka file itu, dan izinkan "Instal dari sumber tidak dikenal" bila diminta.
+4. **Hapus dulu aplikasi lama** sebelum memasang APK debug baru. Setiap build debug di Actions memakai kunci debug yang baru, jadi APK debug tidak bisa dipasang menimpa APK lain ("Aplikasi tidak terpasang"). APK debug dan APK rilis juga tidak bisa saling menimpa.
+
+## Workflow build
+
+- **Android debug** (`android-debug.yml`): berjalan untuk push ke branch selain `main` dan untuk pull request. Langkahnya: salin `data/jalan-radius-5km-lines.geojson` ke assets, `gradle testDebugUnitTest assembleDebug`, lalu unggah `vmt-debug-apk`. Tanpa secrets. Bila gagal, baris error tampil sebagai anotasi di halaman run; jumlah tes unit yang lolos juga tampil sebagai anotasi.
+- **Android release** (`android-release.yml`): hanya untuk push ke `main`, kecuali perubahan yang hanya menyentuh `docs/**`, `data/**`, `build-tiles.js`, `package*.json`, atau file `*.md`. Tanpa pemicu manual.
+  1. Job `build`: hitung versi berikutnya dari tag, pasang keystore sementara di `$RUNNER_TEMP`, `gradle testDebugUnitTest assembleRelease -PversionName=… -PversionCode=…`, verifikasi dengan `apksigner verify`, ganti nama menjadi `vmt-vX.Y.Z.apk`, buat `vmt-vX.Y.Z.apk.sha256`, unggah sebagai artifact, lalu hapus keystore (selalu, walau gagal).
+  2. Job `release` (hanya bila `build` sukses): `gh release create vX.Y.Z --target <commit> --generate-notes` dengan APK dan checksum. Tag baru dibuat di langkah ini, jadi build gagal tidak meninggalkan tag atau Release.
+  - Semua run rilis memakai satu grup `concurrency` tanpa pembatalan, jadi dua push beruntun dikerjakan bergantian dan mendapat dua tag berbeda.
+  - Workflow tidak membuat commit balik ke `main`, dan Release yang dibuat `GITHUB_TOKEN` tidak memicu workflow lain.
+
+### Aturan versi
+
+- Tag terakhir berbentuk `vX.Y.Z` dicari dengan `git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1`. Bila belum ada tag, rilis pertama `v0.1.0`; selain itu patch naik satu.
+- `versionName` = `X.Y.Z`; `versionCode` = `X×10000 + Y×100 + Z` (`v0.1.0` = 100, `v0.1.1` = 101). Selalu naik selama patch di bawah 100.
+- Build debug memakai `versionName` `0.0.0-dev` dan `versionCode` 1.
+
+## Penandatanganan (keystore dan secrets)
+
+Keystore **dibuat oleh pemilik**, bukan oleh AI, dan tidak pernah di-commit.
+
+### Membuat keystore tanpa alat berat di laptop
+
+Pakai GitHub Codespaces (dari halaman repo: **Code → Codespaces → Create codespace**) atau Google Cloud Shell. Keduanya sudah punya `keytool` dan berjalan di cloud.
+
+1. Di terminal Codespaces, buat keystore. Isi password dan data yang diminta; catat password-nya:
+
+   ```bash
+   keytool -genkeypair -v -keystore vmt-release.jks -alias vmt -keyalg RSA -keysize 2048 -validity 10000
+   ```
+
+2. Ubah menjadi teks base64:
+
+   ```bash
+   base64 -w0 vmt-release.jks > vmt-release.b64
+   ```
+
+3. **Cadangkan `vmt-release.jks` dan password-nya di luar repo** (misalnya pengelola password atau penyimpanan pribadi). Unduh file itu dari Codespaces (klik kanan file → Download).
+4. Hapus `vmt-release.jks` dan `vmt-release.b64` dari Codespaces setelah secrets terisi, dan jangan pernah `git add` keduanya (`.gitignore` sudah mengabaikan `*.jks` dan `*.keystore`).
+
+### Mengisi 4 GitHub Secrets
+
+Di repo: **Settings → Secrets and variables → Actions → New repository secret**.
+
+| Secret | Isi |
+| --- | --- |
+| `KEYSTORE_BASE64` | Seluruh isi `vmt-release.b64` (satu baris panjang) |
+| `KEYSTORE_PASSWORD` | Password keystore |
+| `KEY_ALIAS` | Alias kunci (contoh di atas: `vmt`) |
+| `KEY_PASSWORD` | Password kunci (biasanya sama dengan password keystore) |
+
+Alternatif dari terminal Codespaces: `gh secret set KEYSTORE_BASE64 < vmt-release.b64`, lalu `gh secret set KEYSTORE_PASSWORD`, `gh secret set KEY_ALIAS`, dan `gh secret set KEY_PASSWORD` (masing-masing menanyakan nilainya).
+
+Bila salah satu secret kosong, workflow rilis berhenti dengan pesan jelas dan tidak membuat APK tak bertanda tangan, tag, atau Release. `app/build.gradle.kts` membaca path dan password dari variabel lingkungan `KEYSTORE_PATH`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`; tanpa itu, `assembleRelease` gagal di task `checkReleaseSigning`.
+
+### Uji coba di repo percobaan (sebelum `main` repo utama)
+
+PRD meminta workflow rilis diuji dulu di salinan repo supaya tag dan Release percobaan tidak mengotori repo utama:
+
+1. Buat repo baru di GitHub (misalnya `VMT-GeoJSON-uji`), lalu push isi branch `android-app` ke branch `main` repo itu.
+2. Isi 4 secrets yang sama di repo percobaan.
+3. Periksa: tab Actions menjalankan **Android release**, lalu muncul tag `v0.1.0` dan Release berisi `vmt-v0.1.0.apk` dan `.sha256`.
+4. Push satu perubahan kecil lagi (bukan file `.md`): harus muncul `v0.1.1`.
+5. Hapus repo percobaan setelah selesai.
+
+## Memulihkan rilis yang gagal
+
+- **Build gagal:** tidak ada tag dan tidak ada Release. Baca error di halaman run, perbaiki, lalu push lagi ke `main`.
+- **Release terbuat tetapi APK tidak terlampir:** buka halaman **Releases**, hapus Release itu, lalu buka halaman **Tags** dan hapus tag-nya. Setelah itu buka run yang gagal di tab Actions dan klik **Re-run all jobs**.
+- **Dua tag ganda atau tag salah:** hapus tag dan Release yang salah lewat halaman GitHub, lalu jalankan ulang run yang terakhir.
+- **Secret salah (misalnya password keliru):** perbaiki di Settings → Secrets, lalu **Re-run all jobs**.
+- **Keystore hilang atau rusak:** rilis baru tidak bisa dipasang menimpa versi lama. Buat keystore baru, ganti keempat secrets, dan catat tanggal penggantiannya di sini. Pengguna harus menghapus aplikasi lama lalu memasang rilis baru.
+
+| Tanggal | Kejadian keystore |
+| --- | --- |
+| | |
 
 ## Nilai bawaan yang dipilih AI
 
