@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">VMT Bandung</string>
+    <string name="open_map">Buka Peta</string>
+    <string name="landing_placeholder">Kerangka aplikasi (Fase 1)</string>
+    <string name="map_placeholder">Peta akan tampil di sini (Fase 3)</string>
+</resources>

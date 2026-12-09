@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema terang saja (PRD bagian 8, non-fungsional). -->
+    <style name="Theme.Vmt" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/vmt_primary</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

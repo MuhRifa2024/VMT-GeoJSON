@@ -2,7 +2,23 @@
 
 Aplikasi Android yang menampilkan tile vektor VMT (dunia, Indonesia, Bandung) dengan MapLibre Native. Semua proses build berjalan di GitHub Actions; tidak ada build di laptop.
 
-Dokumen ini akan dilengkapi per fase (cara memasang APK, daftar secrets, cara memulihkan rilis gagal, hasil ukur rute). Saat ini baru berisi hasil Fase 0.
+Dokumen ini akan dilengkapi per fase (daftar secrets, cara memulihkan rilis gagal, hasil ukur rute). Saat ini berisi hasil Fase 0 dan Fase 1.
+
+## Mengunduh dan memasang APK debug
+
+1. Push ke branch selain `main` (misalnya `android-app`). Workflow **Android debug** berjalan otomatis.
+2. Buka tab **Actions** di GitHub, pilih run terbaru yang hijau, lalu unduh artifact `vmt-debug-apk` di bagian bawah halaman. Isinya file ZIP berisi `app-debug.apk`.
+3. Pindahkan `app-debug.apk` ke HP (kabel, Google Drive, atau Telegram ke diri sendiri), buka file itu, dan izinkan "Instal dari sumber tidak dikenal" bila diminta.
+
+## Nilai bawaan yang dipilih AI
+
+Hal yang tidak ditentukan PRD dan dipilih dengan nilai paling sederhana:
+
+- `targetSdk` 36, `compileSdk` 37 (lihat tabel versi).
+- Ikon launcher berupa vektor XML di `res/drawable/` (`drawable-v26` untuk adaptive icon), bukan `mipmap`, agar tetap satu file vektor untuk Android 7.x.
+- Tema `Theme.Material3.Light.NoActionBar` dengan warna utama `#2088D4` (warna layer gedung).
+- `android:allowBackup="false"`, karena aplikasi tidak menyimpan data pengguna.
+- Fase 1 memakai tombol sementara "Buka Peta" di layar pembuka native; diganti halaman Croot di Fase 2.
 
 ## Versi yang dipilih
 

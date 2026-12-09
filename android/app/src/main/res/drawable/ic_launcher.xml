@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon untuk Android 7.x (sebelum adaptive icon): lingkaran biru dengan penanda putih. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#2088D4"
+        android:pathData="M4,54A50,50 0,1 1,104 54A50,50 0,1 1,4 54Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,30C45.7,30 39,36.7 39,45C39,56.2 54,74 54,74C54,74 69,56.2 69,45C69,36.7 62.3,30 54,30Z" />
+    <path
+        android:fillColor="#2088D4"
+        android:pathData="M48,45A6,6 0,1 1,60 45A6,6 0,1 1,48 45Z" />
+</vector>
