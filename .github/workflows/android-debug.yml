@@ -37,7 +37,23 @@ jobs:
 
       - name: Tes unit dan build APK debug
         working-directory: android
+        # shell: bash mengaktifkan pipefail, jadi kegagalan Gradle tidak tertutup oleh tee.
+        shell: bash
         run: gradle testDebugUnitTest assembleDebug --no-daemon 2>&1 | tee build.log
+
+      - name: Ringkas hasil tes unit
+        if: always()
+        working-directory: android
+        run: |
+          dir=app/build/test-results/testDebugUnitTest
+          if ls $dir/*.xml >/dev/null 2>&1; then
+            tests=$(grep -ho 'tests="[0-9]*"' $dir/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
+            failures=$(grep -ho 'failures="[0-9]*"' $dir/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
+            errors=$(grep -ho 'errors="[0-9]*"' $dir/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
+            echo "::notice::Tes unit: $tests dijalankan, $failures gagal, $errors error"
+          else
+            echo "::warning::Hasil tes unit tidak ditemukan"
+          fi
 
       # Bila gagal, baris error Gradle/Kotlin/tes ditampilkan sebagai anotasi di halaman run.
       - name: Ringkas error build
