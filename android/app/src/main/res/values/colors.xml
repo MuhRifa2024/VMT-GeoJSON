@@ -2,6 +2,6 @@
 <resources>
     <color name="vmt_primary">#2088D4</color>
     <color name="ic_launcher_background">#2088D4</color>
-    <!-- Sama dengan --croot-bg tema kampus agar tepi layar menyatu dengan halaman. -->
+    <!-- Sama dengan variabel croot-bg tema kampus agar tepi layar menyatu dengan halaman. -->
     <color name="landing_background">#F5F5F1</color>
 </resources>
