@@ -10,8 +10,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Lapisan antarmuka di atas peta; padding-nya mengikuti status bar dan bilah navigasi. -->
-    <FrameLayout
+    <!-- Lapisan antarmuka di atas peta; padding-nya mengikuti status bar dan bilah navigasi.
+         Panel dibatasi sampai tepat di atas kartu rute, dan kartu di atas teks atribusi,
+         sehingga ketiganya tidak pernah bertumpuk. -->
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/uiLayer"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -21,9 +23,13 @@
             android:id="@+id/panel"
             android:layout_width="280dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
             android:layout_margin="12dp"
             app:cardCornerRadius="16dp"
+            app:layout_constrainedHeight="true"
+            app:layout_constraintBottom_toTopOf="@id/routeCard"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0"
             app:cardElevation="6dp">
 
             <LinearLayout
@@ -293,9 +299,10 @@
             android:id="@+id/attributionText"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end"
             android:layout_margin="4dp"
             android:background="@color/attribution_background"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
             android:paddingStart="6dp"
             android:paddingTop="2dp"
             android:paddingEnd="6dp"
@@ -306,14 +313,16 @@
         <!-- Kartu hasil rute (PRD R3). -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/routeCard"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
-            android:layout_marginBottom="28dp"
+            android:layout_marginBottom="4dp"
             android:visibility="gone"
             app:cardCornerRadius="16dp"
+            app:layout_constraintBottom_toTopOf="@id/attributionText"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
             app:cardElevation="6dp">
 
             <LinearLayout
@@ -384,7 +393,7 @@
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-    </FrameLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
     <!-- Overlay saat peta gagal dimuat atau tidak ada jaringan. -->
     <LinearLayout

@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.view.View
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.doOnPreDraw
 import com.google.android.material.button.MaterialButton
 import com.muhrifa.vmt.R
 import com.muhrifa.vmt.databinding.ActivityMapBinding
@@ -40,6 +41,8 @@ class RouteController(
     private val activity: AppCompatActivity,
     private val binding: ActivityMapBinding,
     savedState: Bundle?,
+    /** Dipanggil saat rute baru hasil tindakan pengguna tampil (mis. untuk melipat panel). */
+    private val onRouteShown: () -> Unit = {},
 ) {
     private enum class Pick { NONE, START, END }
 
@@ -263,8 +266,19 @@ class RouteController(
         val builder = LatLngBounds.Builder()
         for (p in routePoints) builder.include(LatLng(p.latitude(), p.longitude()))
         val padding = (ROUTE_PADDING_DP * activity.resources.displayMetrics.density).toInt()
+        // Jarak tepi 80 dp (PRD R3), ditambah area yang tertutup panel (atas) dan kartu hasil (bawah).
+        var top = padding + binding.panel.bottom
+        var bottom = padding + (binding.uiLayer.height - binding.routeCard.top).coerceAtLeast(0)
+        // Layar terlalu pendek (mis. mendatar): kembali ke jarak tepi seragam.
+        if (top + bottom > binding.mapView.height * 0.7) {
+            top = padding
+            bottom = padding
+        }
         runCatching {
-            m.animateCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), padding), FIT_DURATION_MS)
+            m.animateCamera(
+                CameraUpdateFactory.newLatLngBounds(builder.build(), padding, top, padding, bottom),
+                FIT_DURATION_MS,
+            )
         }
     }
 
@@ -410,7 +424,11 @@ class RouteController(
             }
         }
         drawRoute()
-        if (fitCamera && outcome is Outcome.Route) fitCameraToRoute()
+        if (fitCamera && outcome is Outcome.Route) {
+            onRouteShown()
+            // Tunggu tata letak selesai supaya tinggi kartu hasil sudah diketahui.
+            binding.uiLayer.doOnPreDraw { if (!destroyed) fitCameraToRoute() }
+        }
     }
 
     // ---------- Format ----------

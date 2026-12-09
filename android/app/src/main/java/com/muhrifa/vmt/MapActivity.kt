@@ -71,7 +71,13 @@ class MapActivity : AppCompatActivity() {
         restoreState(savedInstanceState)
         setupInsets()
         setupPanel()
-        routeController = RouteController(this, binding, savedInstanceState)
+        routeController = RouteController(this, binding, savedInstanceState) {
+            // Lipat panel saat rute tampil supaya garis rute tidak tertutup.
+            if (!panelCollapsed) {
+                panelCollapsed = true
+                applyPanelCollapsed()
+            }
+        }
 
         binding.retryButton.setOnClickListener { loadMap() }
         binding.backButton.setOnClickListener { finish() }

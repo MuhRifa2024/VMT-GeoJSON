@@ -3,7 +3,7 @@
     <string name="app_name">VMT Bandung</string>
 
     <!-- Panel kontrol peta -->
-    <string name="panel_subtitle">Dunia → Indonesia → Bandung</string>
+    <string name="panel_subtitle">Dunia · Indonesia · Bandung</string>
     <string name="panel_toggle">Tutup atau buka panel</string>
     <string name="panel_collapse">–</string>
     <string name="panel_expand">+</string>
