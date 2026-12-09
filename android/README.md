@@ -2,7 +2,7 @@
 
 Aplikasi Android yang menampilkan tile vektor VMT (dunia, Indonesia, Bandung) dengan MapLibre Native. Semua proses build berjalan di GitHub Actions; tidak ada build di laptop.
 
-Dokumen ini akan dilengkapi per fase (daftar secrets, cara memulihkan rilis gagal, hasil ukur rute). Saat ini berisi hasil Fase 0 dan Fase 1.
+Dokumen ini akan dilengkapi per fase (daftar secrets, cara memulihkan rilis gagal, hasil ukur rute). Saat ini berisi hasil Fase 0 sampai 3B.
 
 ## Mengunduh dan memasang APK debug
 
@@ -30,6 +30,76 @@ Hal yang tidak ditentukan PRD dan dipilih dengan nilai paling sederhana:
 - Modul JS Croot tidak dipakai; `landing.js` hanya mencegah ketukan ganda pada tombol "Buka Peta".
 - Aturan Croot `404.html` di samping `index.html` tidak diterapkan karena halaman ini aset aplikasi, bukan situs web.
 - Memperbarui versi Croot: unduh ulang tiga berkas di atas dengan tag versi baru, lalu perbarui nomor versi di bagian ini.
+
+## Peta (Fase 3)
+
+- Style ada di `app/src/main/assets/style.json` dengan URL tile absolut, dimuat lewat `asset://style.json`. Urutan layer: `bg`, `osm`, `sat`, `negara-garis`, `provinsi-garis`, `jalan`, `gedung`.
+- Peta dasar dan saklar layer mengubah `visibility` layer saat aplikasi berjalan; style tidak dimuat ulang.
+- **Atribusi:** tombol atribusi bawaan MapLibre dimatikan, karena tombol itu menampilkan atribusi semua sumber, termasuk peta dasar yang sedang tidak aktif. Sebagai gantinya, teks kecil di sudut kanan bawah menampilkan atribusi peta dasar yang aktif saja ("© OpenStreetMap contributors" atau "Esri World Imagery"; kosong untuk "Kosong").
+- **Batas dunia:** zoom minimum = `log2(tinggi MapView dalam dp / 512)`. Titik tengah kamera dibatasi ulang setiap kali kamera bergerak, sehingga tepi layar tidak melewati bujur ±180 atau batas lintang Mercator. Dalam posisi layar mendatar (landscape), dunia yang setinggi layar lebih sempit dari layar, jadi salinan dunia bisa terlihat di kiri dan kanan pada zoom minimum. Ini akibat rumus di PRD; periksa di HP.
+- **Error:** `style.json` ada di dalam aplikasi, jadi style hampir tidak mungkin gagal dimuat. Karena itu aplikasi juga memeriksa jaringan sebelum memuat peta: tanpa internet, overlay "Peta gagal dimuat" muncul dengan tombol "Coba lagi" dan "Kembali". Listener `MapView.OnDidFailLoadingMapListener` tetap dipasang. Tile 404 tidak memicu listener itu, jadi diabaikan. Bila koneksi putus setelah peta terbuka, muncul snackbar.
+- Server tile OpenStreetMap punya kebijakan penggunaan yang membatasi pemakaian berat (https://operations.osmfoundation.org/policies/tiles/). Untuk pemakaian pribadi ini cukup; bila aplikasi dipakai banyak orang, peta dasar perlu server lain (butuh persetujuan pemilik).
+
+## Rute (Fase 3B)
+
+- Data: `data/jalan-radius-5km-lines.geojson`, disalin workflow ke `app/src/main/assets/jalan.geojson` sebelum Gradle berjalan. File itu tidak ada di Git (`.gitignore`).
+- Kode: `app/src/main/java/com/muhrifa/vmt/routing/`. `RoadSpeeds`, `Graph`, dan `Router` adalah Kotlin murni dan dites di `app/src/test/`. `GraphLoader` membaca GeoJSON secara streaming dengan `android.util.JsonReader` ke array primitif. `RouteController` menghubungkan peta, panel, dan kartu hasil.
+- Ukuran graf (dihitung dari data, setelah ruas `construction`, `access=no`, dan `highway` tak dikenal dibuang): 89.989 node, 95.836 ruas, 52 komponen terhubung, yang terbesar 89.150 node (99,1%).
+- Graf dibangun sekali di thread latar saat peta dibuka, lalu disimpan selama aplikasi hidup, jadi memutar layar tidak membangunnya ulang.
+- Waktu membangun graf tampil di panel ("Data jalan siap (X detik)"), dan waktu menghitung rute tampil di kartu hasil ("Dihitung dalam N ms"). Catat kedua angka itu di bagian hasil ukur di bawah.
+- **Jarak garis lurus** diukur antara node jalan awal dan node jalan tujuan (bukan antara titik ketukan), sehingga jarak rute tidak pernah lebih kecil dari jarak garis lurus.
+
+### Keterbatasan rute
+
+- **Titik meleset:** titik ketukan dipetakan ke node jalan terdekat (paling jauh 150 m), bukan ke titik terdekat di ruas. Jarak dari ketukan ke node tidak ikut dihitung, jadi ujung rute bisa meleset beberapa meter sampai puluhan meter. Penanda hijau/merah tetap di titik ketukan.
+- **Area data:** hanya radius 5 km di Bandung. Di luar itu muncul pesan "di luar area data jalan".
+- **Bundaran dan aturan lalu lintas:** data tidak punya tag `junction=roundabout`, jadi bundaran tanpa tag `oneway` dihitung dua arah. Belokan terlarang dan lampu lalu lintas tidak dimodelkan.
+- **Estimasi waktu kasar:** memakai kecepatan rata-rata asumsi (tabel PRD bagian 8), tanpa kemacetan. Kartu hasil selalu menampilkan "Estimasi tanpa data lalu lintas".
+- **Jalan privat:** 3.749 ruas bertanda `private` diberi pengali biaya 3 untuk motor dan mobil.
+- **Mode pesawat:** overlay "Peta gagal dimuat" (PRD M4) muncul bila peta dibuka tanpa internet, sehingga rute tidak bisa dipakai bila peta dibuka dalam mode pesawat. Rute tetap dihitung bila mode pesawat diaktifkan **setelah** peta terbuka. Kedua kriteria PRD (B: overlay saat offline, E: rute dengan mode pesawat) dipenuhi dengan urutan uji itu; bila pemilik ingin peta tetap bisa dibuka offline, perlu tombol tambahan di overlay (butuh persetujuan).
+
+### Hasil ukur (diisi pemilik setelah uji di HP)
+
+| Item | Nilai |
+| --- | --- |
+| HP yang dipakai | |
+| Waktu graf siap (target < 5 detik) | |
+| Waktu hitung rute terpanjang yang dicoba (target < 2 detik) | |
+| Ukuran APK debug | lihat langkah "Ukuran APK debug" di log Actions |
+| Rute jalan kaki: aplikasi vs aplikasi peta lain (jarak, waktu) | |
+| Rute mobil: aplikasi vs aplikasi peta lain (jarak, waktu) | |
+
+## Daftar uji akhir di HP
+
+Centang satu per satu setelah semua fase selesai. Butir bertanda (C) baru bisa diuji setelah Fase 4.
+
+**Landing**
+- [ ] APK terpasang di HP Android 7.0 atau lebih baru dan terbuka tanpa crash.
+- [ ] Dengan mode pesawat aktif, landing tetap tampil dengan gaya Croot (kartu, judul serif, tombol biru tua).
+- [ ] "Buka Peta" membuka peta; tombol kembali dari peta menuju landing; tombol kembali dari landing menutup aplikasi.
+
+**Peta**
+- [ ] Zoom dunia: garis negara merah terlihat. Zoom Indonesia: garis provinsi ungu putus-putus terlihat. Zoom 15 di Bandung: jalan oranye dan gedung biru terlihat.
+- [ ] Tombol Dunia, Indonesia, Bandung menggerakkan kamera (sekitar 2,5 detik); tombol yang aktif berubah sesuai zoom; lencana zoom berubah saat peta digeser.
+- [ ] Peta dasar Jalan, Satelit, Kosong bekerja; teks atribusi di kanan bawah ikut berubah.
+- [ ] Empat saklar layer menyalakan dan mematikan layer yang tepat.
+- [ ] Dunia tampil satu kali; peta tidak bisa digeser keluar dunia atau di-zoom-out melewati batas.
+- [ ] Menggeser peta ke area tanpa data tidak memunculkan pesan error.
+- [ ] Mode pesawat aktif sebelum membuka peta: muncul "Peta gagal dimuat" dengan "Coba lagi" dan "Kembali".
+- [ ] Memutar layar mempertahankan posisi kamera, peta dasar, saklar layer, dan status panel.
+
+**Rute**
+- [ ] Panel menampilkan "Menyiapkan data jalan…" lalu "Data jalan siap"; tombol rute baru aktif setelah itu.
+- [ ] Titik awal dan tujuan di Bandung menghasilkan garis ungu di atas jalan, jarak rute, jarak garis lurus, estimasi waktu, dan moda.
+- [ ] Jarak rute selalu lebih besar atau sama dengan jarak garis lurus.
+- [ ] Mengganti moda mengubah hasil; jalan kaki boleh lewat jalan setapak dan tangga, mobil tidak.
+- [ ] Untuk pasangan titik di sekitar jalan satu arah, rute A ke B dan B ke A (tombol "Tukar") bisa berbeda pada moda Mobil.
+- [ ] Titik di luar Bandung atau lebih dari 150 m dari jalan memunculkan pesan jelas, bukan crash.
+- [ ] Buka peta dengan internet, aktifkan mode pesawat, lalu hitung rute: rute tetap dihitung.
+- [ ] "Tukar" dan "Hapus rute" bekerja; memutar layar mempertahankan titik dan moda.
+
+**Rilis (C)**
+- [ ] APK dari halaman Releases terpasang di HP dan bisa memperbarui versi rilis sebelumnya tanpa menghapus aplikasi.
 
 ## Versi yang dipilih
 
@@ -59,7 +129,7 @@ Catatan Kotlin di AGP 9: AGP 9.x memakai **Kotlin bawaan (built-in Kotlin)** dan
 | AndroidX AppCompat | `androidx.appcompat:appcompat` | 1.8.0 | minSdk library 23 | https://developer.android.com/jetpack/androidx/releases/appcompat |
 | AndroidX ConstraintLayout | `androidx.constraintlayout:constraintlayout` | 2.2.2 | Mode pemeliharaan, tetap stabil | https://developer.android.com/jetpack/androidx/releases/constraintlayout |
 | Material Components | `com.google.android.material:material` | 1.14.0 | minSdk library 23 | https://github.com/material-components/material-components-android/releases/tag/1.14.0 |
-| JUnit (hanya tes unit) | `junit:junit` | ditentukan di Fase 3B | `testImplementation` saja | — |
+| JUnit (hanya tes unit) | `junit:junit` | 4.13.2 | `testImplementation` saja; rilis terakhir JUnit 4 | https://github.com/junit-team/junit4/releases |
 
 Catatan dependensi transitif: MapLibre 13.8.0 membawa sendiri `kotlinx-coroutines-core`, OkHttp, dan Timber (lihat POM https://repo1.maven.org/maven2/org/maplibre/gl/android-sdk/13.8.0/android-sdk-13.8.0.pom). Itu bawaan MapLibre, bukan dependensi yang kita tambahkan; kode aplikasi tidak memakai coroutines (pekerjaan latar memakai thread biasa).
 
