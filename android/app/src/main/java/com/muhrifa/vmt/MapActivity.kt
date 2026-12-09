@@ -205,9 +205,10 @@ class MapActivity : AppCompatActivity() {
             .build()
         m.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
 
+        // Batas kamera tidak diubah selama kamera bergerak, karena mengubahnya di tengah
+        // animasi memutus animasi tombol Dunia/Indonesia/Bandung.
         m.addOnCameraMoveListener {
             updateZoomUi(m.cameraPosition.zoom)
-            updateCameraLimits()
         }
         m.addOnCameraIdleListener {
             updateZoomUi(m.cameraPosition.zoom)
@@ -253,6 +254,9 @@ class MapActivity : AppCompatActivity() {
 
     private fun flyTo(lat: Double, lon: Double, zoom: Double) {
         val m = map ?: return
+        // Sebelum animasi, longgarkan batas ke zoom terbesar di antara posisi sekarang dan tujuan.
+        // Batas dari zoom kecil (mis. Dunia, bujur ±110°) akan menahan tujuan seperti Indonesia (118°).
+        updateCameraLimits(forZoom = max(m.cameraPosition.zoom, zoom))
         val position = CameraPosition.Builder().target(LatLng(lat, lon)).zoom(zoom).build()
         m.animateCamera(CameraUpdateFactory.newCameraPosition(position), FLY_DURATION_MS)
     }
@@ -303,8 +307,9 @@ class MapActivity : AppCompatActivity() {
     /**
      * Batas dunia (PRD M3): zoom minimum membuat dunia setinggi layar, dan titik tengah kamera
      * dibatasi supaya tepi layar tidak melewati tepi dunia (bujur ±180, lintang batas Mercator).
+     * Batas dihitung untuk [forZoom] (bawaan: zoom saat ini) dan diperbarui saat kamera berhenti.
      */
-    private fun updateCameraLimits() {
+    private fun updateCameraLimits(forZoom: Double? = null) {
         val m = map ?: return
         val density = resources.displayMetrics.density
         val widthDp = binding.mapView.width / density
@@ -314,7 +319,7 @@ class MapActivity : AppCompatActivity() {
         val minZoom = max(0.0, log2(heightDp.toDouble() / WORLD_TILE_DP))
         m.setMinZoomPreference(minZoom)
 
-        val zoom = max(m.cameraPosition.zoom, minZoom)
+        val zoom = max(forZoom ?: m.cameraPosition.zoom, minZoom)
         val worldDp = WORLD_TILE_DP * 2.0.pow(zoom)
         // Setengah lebar/tinggi layar sebagai pecahan dunia (0..1).
         val halfWidth = widthDp / worldDp / 2.0
