@@ -65,7 +65,7 @@ Hal yang tidak ditentukan PRD dan dipilih dengan nilai paling sederhana:
 | HP yang dipakai | |
 | Waktu graf siap (target < 5 detik) | |
 | Waktu hitung rute terpanjang yang dicoba (target < 2 detik) | |
-| Ukuran APK debug | lihat langkah "Ukuran APK debug" di log Actions |
+| Ukuran APK debug | ±17,5 MB (artifact `vmt-debug-apk`, 10 Des 2026). Fase 2 masih 5,6 MB; kenaikan terutama dari library native MapLibre untuk dua ABI, ditambah `jalan.geojson` yang dikompres. Angka persis ada di langkah "Ukuran APK debug" di log Actions |
 | Rute jalan kaki: aplikasi vs aplikasi peta lain (jarak, waktu) | |
 | Rute mobil: aplikasi vs aplikasi peta lain (jarak, waktu) | |
 
