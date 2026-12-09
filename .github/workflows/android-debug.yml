@@ -29,9 +29,18 @@ jobs:
         with:
           gradle-version: '9.8.1'
 
-      - name: Build APK debug
+      # Data jalan untuk fitur rute tidak disimpan di android/; disalin saat build.
+      - name: Salin data jalan ke assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp data/jalan-radius-5km-lines.geojson android/app/src/main/assets/jalan.geojson
+
+      - name: Tes unit dan build APK debug
         working-directory: android
-        run: gradle assembleDebug --no-daemon
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Ukuran APK debug
+        run: ls -l android/app/build/outputs/apk/debug/
 
       - name: Unggah APK debug
         uses: actions/upload-artifact@v7

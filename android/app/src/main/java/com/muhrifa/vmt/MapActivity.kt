@@ -16,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import com.muhrifa.vmt.databinding.ActivityMapBinding
+import com.muhrifa.vmt.routing.RouteController
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -44,6 +45,7 @@ class MapActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMapBinding
     private var map: MapLibreMap? = null
     private var style: Style? = null
+    private lateinit var routeController: RouteController
 
     // Status yang bertahan saat layar diputar.
     private var basemap = Basemap.OSM
@@ -69,6 +71,7 @@ class MapActivity : AppCompatActivity() {
         restoreState(savedInstanceState)
         setupInsets()
         setupPanel()
+        routeController = RouteController(this, binding, savedInstanceState)
 
         binding.retryButton.setOnClickListener { loadMap() }
         binding.backButton.setOnClickListener { finish() }
@@ -80,6 +83,7 @@ class MapActivity : AppCompatActivity() {
         binding.mapView.getMapAsync { mapLibreMap ->
             map = mapLibreMap
             configureMap(mapLibreMap)
+            routeController.attachMap(mapLibreMap)
             loadMap()
         }
     }
@@ -115,6 +119,7 @@ class MapActivity : AppCompatActivity() {
             outState.putDouble(KEY_CAM_LON, target.longitude)
             outState.putDouble(KEY_CAM_ZOOM, camera.zoom)
         }
+        routeController.saveState(outState)
         binding.mapView.onSaveInstanceState(outState)
     }
 
@@ -233,6 +238,7 @@ class MapActivity : AppCompatActivity() {
             style = loaded
             applyBasemap()
             for ((id, visible) in layerVisible) setLayerVisible(loaded, id, visible)
+            routeController.onStyleLoaded(loaded)
         }
     }
 
@@ -379,6 +385,7 @@ class MapActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        routeController.destroy()
         binding.mapView.onDestroy()
         super.onDestroy()
     }

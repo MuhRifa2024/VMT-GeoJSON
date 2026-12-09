@@ -51,4 +51,7 @@ dependencies {
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("org.maplibre.gl:android-sdk:13.8.0")
+
+    // Hanya untuk tes unit routing (PRD bagian 8).
+    testImplementation("junit:junit:4.13.2")
 }

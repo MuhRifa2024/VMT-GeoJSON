@@ -33,4 +33,37 @@
     <string name="action_retry">Coba lagi</string>
     <string name="action_back">Kembali</string>
     <string name="network_lost">Koneksi internet terputus. Tile baru tidak dapat dimuat.</string>
+
+    <!-- Rute -->
+    <string name="section_route">Rute</string>
+    <string name="route_pick_start">Titik awal</string>
+    <string name="route_pick_end">Tujuan</string>
+    <string name="route_swap">Tukar</string>
+    <string name="route_clear">Hapus rute</string>
+    <string name="mode_walk">Jalan kaki</string>
+    <string name="mode_motor">Motor</string>
+    <string name="mode_car">Mobil</string>
+    <string name="route_status_loading">Menyiapkan data jalan…</string>
+    <string name="route_status_failed">Data jalan gagal dimuat. Fitur rute tidak tersedia.</string>
+    <string name="route_status_ready">Data jalan siap (%1$s detik). Tekan Titik awal atau Tujuan, lalu ketuk peta.</string>
+    <string name="route_status_pick_start">Ketuk peta untuk menetapkan titik awal.</string>
+    <string name="route_status_pick_end">Ketuk peta untuk menetapkan tujuan.</string>
+    <string name="route_need_end">Titik awal sudah ditetapkan. Tetapkan tujuan.</string>
+    <string name="route_need_start">Tujuan sudah ditetapkan. Tetapkan titik awal.</string>
+    <string name="route_not_ready">Data jalan belum siap.</string>
+    <string name="route_point_start">Titik awal</string>
+    <string name="route_point_end">Tujuan</string>
+    <string name="route_out_of_area">%1$s di luar area data jalan. Rute hanya tersedia dalam radius 5 km di Bandung.</string>
+    <string name="route_too_far">%1$s: Titik terlalu jauh dari jalan (lebih dari 150 m dari jalan yang bisa dilalui %2$s).</string>
+    <string name="route_same_point">Titik awal dan tujuan sama (jarak 0 m).</string>
+    <string name="route_not_connected">Tidak ada rute yang terhubung untuk %1$s.</string>
+    <string name="route_distance">Jarak rute: %1$s</string>
+    <string name="route_straight">Jarak garis lurus: %1$s</string>
+    <string name="route_duration">Estimasi waktu: %1$s</string>
+    <string name="route_mode">Moda: %1$s</string>
+    <string name="route_note_traffic">Estimasi tanpa data lalu lintas</string>
+    <string name="route_timing">Dihitung dalam %1$d ms</string>
+    <string name="duration_under_minute">kurang dari 1 menit</string>
+    <string name="duration_minutes">%1$d menit</string>
+    <string name="duration_hours">%1$d jam %2$d menit</string>
 </resources>
