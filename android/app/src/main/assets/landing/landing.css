@@ -1,0 +1,22 @@
+/* Gaya tambahan halaman landing. Gaya dasar berasal dari CrootJS (folder croot/). */
+.landing {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-block: 2rem;
+}
+
+.landing .card {
+  max-width: 32rem;
+  width: 100%;
+}
+
+.landing h1 {
+  margin: 0;
+}
+
+.landing .button {
+  margin-top: 0.5rem;
+  text-align: center;
+}

@@ -49,4 +49,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.constraintlayout:constraintlayout:2.2.2")
     implementation("com.google.android.material:material:1.14.0")
+    implementation("androidx.webkit:webkit:1.18.0")
 }

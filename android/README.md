@@ -18,7 +18,18 @@ Hal yang tidak ditentukan PRD dan dipilih dengan nilai paling sederhana:
 - Ikon launcher berupa vektor XML di `res/drawable/` (`drawable-v26` untuk adaptive icon), bukan `mipmap`, agar tetap satu file vektor untuk Android 7.x.
 - Tema `Theme.Material3.Light.NoActionBar` dengan warna utama `#2088D4` (warna layer gedung).
 - `android:allowBackup="false"`, karena aplikasi tidak menyimpan data pengguna.
-- Fase 1 memakai tombol sementara "Buka Peta" di layar pembuka native; diganti halaman Croot di Fase 2.
+- Landing memaksa mode terang (`data-theme="light"` di `<html>`), karena PRD meminta tema terang saja sementara CSS Croot mengikuti mode gelap sistem.
+- Landing memakai Content-Security-Policy `default-src 'self'`, dan `LandingActivity` menolak semua permintaan di luar `appassets.androidplatform.net`, jadi halaman tidak pernah memuat apa pun dari internet.
+
+## Landing CrootJS
+
+- Sumber: dokumentasi https://croot.js.org/docs/en/ , pustaka https://github.com/crootjs/lib .
+- Versi dipin: **0.0.43** (diperiksa dari https://croot.js.org/lib/version.json pada 9 Desember 2026).
+- Berkas yang disalin ke `app/src/main/assets/landing/croot/` dari `https://cdn.jsdelivr.net/gh/crootjs/lib@0.0.43/`: `croot.min.css`, `ui.min.css`, `themes.min.css`. Dokumentasi Croot menyebut berkas `.min.css` sebagai berkas rilis sejak 0.0.43; isinya setara dengan `croot.css`, `ui.css`, `themes.css` yang disebut PRD. Ketiganya tidak memuat `@import` atau `url()` ke luar, jadi aman tanpa internet.
+- Tema: `kampus` lewat atribut `data-croot-theme="kampus"` di `<html>`.
+- Modul JS Croot tidak dipakai; `landing.js` hanya mencegah ketukan ganda pada tombol "Buka Peta".
+- Aturan Croot `404.html` di samping `index.html` tidak diterapkan karena halaman ini aset aplikasi, bukan situs web.
+- Memperbarui versi Croot: unduh ulang tiga berkas di atas dengan tag versi baru, lalu perbarui nomor versi di bagian ini.
 
 ## Versi yang dipilih
 
