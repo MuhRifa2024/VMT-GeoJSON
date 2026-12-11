@@ -66,4 +66,32 @@
     <string name="duration_under_minute">kurang dari 1 menit</string>
     <string name="duration_minutes">%1$d menit</string>
     <string name="duration_hours">%1$d jam %2$d menit</string>
+
+    <!-- Referensi spasial (Fase 3C, PRD bagian 8). -->
+    <string name="section_coord">Koordinat</string>
+    <string name="coord_check">Cek koordinat</string>
+    <string name="coord_card_title">Datum: WGS84</string>
+    <string name="coord_close">Tutup</string>
+    <string name="coord_decimal">WGS84 desimal: %1$s</string>
+    <string name="coord_dms">WGS84 DMS: %1$s</string>
+    <string name="coord_mercator">Web Mercator: %1$s</string>
+    <string name="coord_utm">UTM: %1$s</string>
+    <string name="coord_utm_unavailable">UTM tidak tersedia</string>
+    <string name="center_label">Pusat peta</string>
+    <string-array name="coord_formats">
+        <item>WGS84 desimal</item>
+        <item>WGS84 DMS</item>
+        <item>Web Mercator</item>
+        <item>UTM</item>
+    </string-array>
+    <string name="method_title_collapsed">▸ Metode jarak</string>
+    <string name="method_title_expanded">▾ Metode jarak</string>
+    <string name="method_ellipsoid">Ellipsoid WGS84 (acuan): %1$s</string>
+    <string name="method_haversine">Haversine: %1$s</string>
+    <string name="method_mercator">Mercator mentah: %1$s</string>
+    <string name="method_unavailable">tidak tersedia</string>
+    <string name="method_note">Jarak rute memakai haversine per ruas; baris di atas membandingkan jarak garis lurus A ke B</string>
+    <string name="spatial_info_title">Tentang referensi spasial</string>
+    <string name="spatial_info_body">• Data jalan, gedung, dan batas wilayah memakai datum WGS84 dengan koordinat derajat (EPSG:4326).\n\n• Peta di layar memakai proyeksi Web Mercator (EPSG:3857). Di Bandung, skala Mercator kira-kira 1,0072 kali ukuran sebenarnya (1/cos lintang), jadi jarak tidak boleh diukur langsung dari peta Mercator.\n\n• Jarak rute dihitung dari derajat WGS84 dengan rumus haversine, bukan dari Mercator.\n\n• Koordinat meter memakai UTM pada datum WGS84; Bandung berada di zona 48 selatan (EPSG:32748).\n\n• Datum resmi Indonesia (SRGI 2013) berselisih dengan WGS84 jauh di bawah ketelitian data OSM, jadi tidak ada transformasi datum.</string>
+    <string name="dialog_ok">Tutup</string>
 </resources>

@@ -14,6 +14,9 @@ import androidx.core.view.doOnPreDraw
 import com.google.android.material.button.MaterialButton
 import com.muhrifa.vmt.R
 import com.muhrifa.vmt.databinding.ActivityMapBinding
+import com.muhrifa.vmt.geo.CoordFormat
+import com.muhrifa.vmt.geo.Geodesic
+import com.muhrifa.vmt.geo.WebMercator
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -43,6 +46,8 @@ class RouteController(
     savedState: Bundle?,
     /** Dipanggil saat rute baru hasil tindakan pengguna tampil (mis. untuk melipat panel). */
     private val onRouteShown: () -> Unit = {},
+    /** Dipanggil saat pemilihan titik dimulai, supaya mode "Cek koordinat" mati (PRD G1). */
+    private val onPickStarted: () -> Unit = {},
 ) {
     private enum class Pick { NONE, START, END }
 
@@ -72,6 +77,7 @@ class RouteController(
     private var end: LatLng? = null
     private var mode = TravelMode.WALK
     private var pick = Pick.NONE
+    private var methodExpanded = false
 
     private var routePoints: List<Point> = emptyList()
 
@@ -92,6 +98,7 @@ class RouteController(
         if (state.containsKey(KEY_END_LAT)) end = LatLng(state.getDouble(KEY_END_LAT), state.getDouble(KEY_END_LON))
         mode = TravelMode.entries.getOrElse(state.getInt(KEY_MODE)) { TravelMode.WALK }
         pick = Pick.entries.getOrElse(state.getInt(KEY_PICK)) { Pick.NONE }
+        methodExpanded = state.getBoolean(KEY_METHOD_EXPANDED)
     }
 
     fun saveState(out: Bundle) {
@@ -99,6 +106,7 @@ class RouteController(
         end?.let { out.putDouble(KEY_END_LAT, it.latitude); out.putDouble(KEY_END_LON, it.longitude) }
         out.putInt(KEY_MODE, mode.ordinal)
         out.putInt(KEY_PICK, pick.ordinal)
+        out.putBoolean(KEY_METHOD_EXPANDED, methodExpanded)
     }
 
     fun destroy() {
@@ -142,12 +150,60 @@ class RouteController(
             updateStatus()
             recompute(fitCamera = false)
         }
+        binding.methodToggle.setOnClickListener {
+            methodExpanded = !methodExpanded
+            applyMethodExpanded()
+        }
+        applyMethodExpanded()
     }
 
     private fun togglePick(target: Pick) {
         pick = if (pick == target) Pick.NONE else target
+        if (pick != Pick.NONE) onPickStarted()
         updateButtons()
         updateStatus()
+    }
+
+    /** Membatalkan pemilihan titik; dipanggil saat mode "Cek koordinat" diaktifkan. */
+    fun cancelPick() {
+        if (pick == Pick.NONE) return
+        pick = Pick.NONE
+        updateButtons()
+        updateStatus()
+    }
+
+    private fun applyMethodExpanded() {
+        binding.methodBody.visibility = if (methodExpanded) View.VISIBLE else View.GONE
+        binding.methodToggle.setText(if (methodExpanded) R.string.method_title_expanded else R.string.method_title_collapsed)
+    }
+
+    /**
+     * Perbandingan jarak garis lurus A ke B (PRD G4). Ellipsoid adalah acuan; Mercator mentah
+     * hanya dipakai di sini sebagai pembanding, tidak untuk jarak rute.
+     */
+    private fun updateMethodSection() {
+        val a = start
+        val b = end
+        if (a == null || b == null || binding.routeCard.visibility != View.VISIBLE) {
+            binding.methodSection.visibility = View.GONE
+            return
+        }
+        val ellipsoid = Geodesic.vincenty(a.latitude, a.longitude, b.latitude, b.longitude)
+        val haversine = Geo.haversine(a.latitude, a.longitude, b.latitude, b.longitude)
+        val mercator = WebMercator.rawDistance(a.latitude, a.longitude, b.latitude, b.longitude)
+        fun row(res: Int, meters: Double): String {
+            val text = activity.getString(res, formatMeters(meters))
+            // Bila ellipsoid tidak tersedia, selisih persen disembunyikan.
+            if (ellipsoid == null || ellipsoid == 0.0) return text
+            return text + String.format(ID_LOCALE, " (%+.2f%%)", (meters / ellipsoid - 1) * 100)
+        }
+        binding.methodEllipsoid.text = activity.getString(
+            R.string.method_ellipsoid,
+            ellipsoid?.let { formatMeters(it) } ?: activity.getString(R.string.method_unavailable),
+        )
+        binding.methodHaversine.text = row(R.string.method_haversine, haversine)
+        binding.methodMercator.text = row(R.string.method_mercator, mercator)
+        binding.methodSection.visibility = View.VISIBLE
     }
 
     private fun updateButtons() {
@@ -264,7 +320,7 @@ class RouteController(
         val m = map ?: return
         if (routePoints.size < 2) return
         val builder = LatLngBounds.Builder()
-        for (p in routePoints) builder.include(LatLng(p.latitude(), p.longitude()))
+        for (p in routePoints) builder.include(CoordFormat.toLatLng(p.coordinates()))
         val padding = (ROUTE_PADDING_DP * activity.resources.displayMetrics.density).toInt()
         // Jarak tepi 80 dp (PRD R3), ditambah area yang tertutup panel (atas) dan kartu hasil (bawah).
         var top = padding + binding.panel.bottom
@@ -423,6 +479,7 @@ class RouteController(
                 binding.routeCard.visibility = View.VISIBLE
             }
         }
+        updateMethodSection()
         drawRoute()
         if (fitCamera && outcome is Outcome.Route) {
             onRouteShown()
@@ -432,6 +489,9 @@ class RouteController(
     }
 
     // ---------- Format ----------
+
+    /** Meter dengan dua desimal, supaya selisih kecil antar-metode terlihat. */
+    private fun formatMeters(meters: Double): String = String.format(ID_LOCALE, "%,.2f m", meters)
 
     private fun formatDistance(meters: Double): String =
         if (meters < 1000) {
@@ -482,6 +542,7 @@ class RouteController(
         private const val KEY_END_LON = "route_end_lon"
         private const val KEY_MODE = "route_mode"
         private const val KEY_PICK = "route_pick"
+        private const val KEY_METHOD_EXPANDED = "route_method_expanded"
 
         private fun modeNameRes(mode: TravelMode): Int = when (mode) {
             TravelMode.WALK -> R.string.mode_walk

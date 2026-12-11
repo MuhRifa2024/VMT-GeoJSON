@@ -10,7 +10,9 @@ Yang dikerjakan pemilik di laptop hanya: mengedit file, `git commit`, `git push`
 | --- | --- |
 | `android/app/src/main/java/com/muhrifa/vmt/` | `LandingActivity` (WebView landing), `MapActivity` (peta) |
 | `android/app/src/main/java/com/muhrifa/vmt/routing/` | Kode rute: `RoadSpeeds`, `Graph`, `Router`, `GraphLoader`, `RouteController` |
-| `android/app/src/test/` | Tes unit rute |
+| `android/app/src/main/java/com/muhrifa/vmt/geo/` | Referensi spasial: `Wgs84`, `WebMercator`, `Utm`, `Geodesic`, `CoordFormat` (Kotlin murni) dan `SpatialController` (UI) |
+| `android/app/src/test/` | Tes unit rute (`routing/`) dan referensi spasial (`geo/`) |
+| `android/version.txt` | Versi minor rilis (`X.Y`), dibaca workflow rilis |
 | `android/app/src/main/assets/` | `style.json` (style peta) dan `landing/` (halaman Croot) |
 | `.github/workflows/android-debug.yml` | Build debug untuk branch selain `main` dan pull request |
 | `.github/workflows/android-release.yml` | Rilis otomatis dari `main` |
@@ -42,7 +44,8 @@ Yang dikerjakan pemilik di laptop hanya: mengedit file, `git commit`, `git push`
 
 ### Aturan versi
 
-- Tag terakhir berbentuk `vX.Y.Z` dicari dengan `git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1`. Bila belum ada tag, rilis pertama `v0.1.0`; selain itu patch naik satu.
+- Tag terakhir berbentuk `vX.Y.Z` dicari dengan `git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1`.
+- `android/version.txt` berisi versi minor yang dituju (`X.Y`, sekarang `0.2`). Bila `X.Y.0` lebih tinggi dari tag terakhir (atau belum ada tag), rilis berikutnya `X.Y.0`; selain itu patch naik satu. Untuk fitur besar berikutnya, ubah isinya (misalnya `0.3`) di commit yang sama.
 - `versionName` = `X.Y.Z`; `versionCode` = `X×10000 + Y×100 + Z` (`v0.1.0` = 100, `v0.1.1` = 101). Selalu naik selama patch di bawah 100.
 - Build debug memakai `versionName` `0.0.0-dev` dan `versionCode` 1.
 
@@ -165,6 +168,29 @@ Hal yang tidak ditentukan PRD dan dipilih dengan nilai paling sederhana:
 | Rute jalan kaki: aplikasi vs aplikasi peta lain (jarak, waktu) | |
 | Rute mobil: aplikasi vs aplikasi peta lain (jarak, waktu) | |
 
+## Referensi spasial (Fase 3C)
+
+| Lapisan | Datum | Koordinat atau proyeksi |
+| --- | --- | --- |
+| Data sumber (GeoJSON) | WGS84 | Derajat, urutan [lon, lat] (EPSG:4326) |
+| Tile VMT dan layar peta | WGS84 | Web Mercator (EPSG:3857), bola berjari-jari 6.378.137 m |
+| Jarak rute | WGS84 | Haversine dari derajat (R = 6.371.000 m), bukan dari Mercator |
+| Tampilan meter tambahan | WGS84 | UTM; Bandung zona 48 selatan (EPSG:32748) |
+
+- **Datum resmi Indonesia (SRGI 2013)** berselisih dengan WGS84 jauh di bawah ketelitian data OSM, jadi aplikasi memperlakukannya sama dan **tidak melakukan transformasi datum**. Datum lain (DGN95, ED50, dan seterusnya) tidak ditawarkan.
+- Semua rumus dihitung di perangkat dengan kode sendiri (`geo/`), tanpa library proyeksi dan tanpa layanan online:
+  - Web Mercator: x = R·λ, y = R·ln(tan(π/4 + φ/2)), R = 6.378.137 m, lintang dijepit ±85,05112878°.
+  - UTM: deret Krüger orde n⁶ (Karney 2011), k0 = 0,9996, false easting 500.000 m, false northing 10.000.000 m di belahan selatan. Di luar lintang -80° sampai 84° tampil "UTM tidak tersedia". Zona khusus Norwegia dan Svalbard diabaikan.
+  - Jarak ellipsoid: Vincenty inversi pada WGS84, maksimal 200 iterasi, toleransi 1e-12; bila tidak konvergen tampil "tidak tersedia".
+  - DMS: detik satu desimal; pembulatan ke 60,0" dinaikkan ke menit berikutnya.
+- Konversi urutan GeoJSON [lon, lat] ke `LatLng(lat, lon)` MapLibre hanya lewat `CoordFormat.toLatLng`, dan dites.
+- Nilai uji di `app/src/test/java/com/muhrifa/vmt/geo/GeoTest.kt` berasal dari PRD bagian 8 (dihitung dengan PROJ/pyproj). **Jangan mengubah angkanya agar tes lolos**; bila gagal, perbaiki rumusnya.
+- Fitur di layar:
+  - **Cek koordinat** (panel, bagian Koordinat): ketukan di peta menaruh penanda hijau toska dan membuka kartu "Datum: WGS84" berisi WGS84 desimal, DMS, Web Mercator, dan UTM. Mode ini dan pemilihan titik rute saling mematikan.
+  - **Pusat peta** (di bawah lencana zoom): koordinat pusat kamera dalam format pilihan, diperbarui saat kamera berhenti.
+  - **Metode jarak** (kartu rute, bisa dilipat): jarak garis lurus A ke B dengan ellipsoid (acuan), haversine, dan Mercator mentah, beserta selisih persennya. Jarak rute di baris utama tetap haversine per ruas.
+  - Tombol **(i)** di bagian Koordinat membuka dialog "Tentang referensi spasial".
+
 ## Daftar uji akhir di HP
 
 Centang satu per satu setelah semua fase selesai. Butir bertanda (C) baru bisa diuji setelah Fase 4.
@@ -193,6 +219,15 @@ Centang satu per satu setelah semua fase selesai. Butir bertanda (C) baru bisa d
 - [ ] Titik di luar Bandung atau lebih dari 150 m dari jalan memunculkan pesan jelas, bukan crash.
 - [ ] Buka peta dengan internet, aktifkan mode pesawat, lalu hitung rute: rute tetap dihitung.
 - [ ] "Tukar" dan "Hapus rute" bekerja; memutar layar mempertahankan titik dan moda.
+
+**Datum dan proyeksi (F)**
+- [ ] Aktifkan "Cek koordinat" lalu ketuk peta di Bandung: muncul penanda hijau toska dan kartu "Datum: WGS84" dengan empat baris (desimal, DMS, Web Mercator, UTM 48S).
+- [ ] Ketuk sedekat mungkin ke titik (-6.8735, 107.5762), yaitu pusat awal peta: UTM sekitar E 784713, N 9239468 dan DMS sekitar 6°52'24.6" LS, 107°34'34.3" BT. Titik selalu di Indonesia, tidak tertukar lintang dan bujur.
+- [ ] Menekan "Titik awal" atau "Tujuan" mematikan "Cek koordinat", dan sebaliknya.
+- [ ] Baris "Pusat peta" berubah sesuai format pilihan (desimal, DMS, Web Mercator, UTM) dan diperbarui setelah peta berhenti digeser.
+- [ ] Setelah titik awal dan tujuan ditetapkan, "Metode jarak" di kartu rute bisa dibuka dan menampilkan ellipsoid, haversine (sekitar +0,28%), dan Mercator (sekitar +1,1%).
+- [ ] Tombol (i) membuka dialog yang menyebut WGS84, Web Mercator, UTM zona 48 selatan, dan bahwa jarak rute memakai haversine.
+- [ ] Memutar layar mempertahankan mode, penanda, kartu koordinat, pilihan format, dan status lipat "Metode jarak".
 
 **Rilis (C)**
 - [ ] APK dari halaman Releases terpasang di HP dan bisa memperbarui versi rilis sebelumnya tanpa menghapus aplikasi.

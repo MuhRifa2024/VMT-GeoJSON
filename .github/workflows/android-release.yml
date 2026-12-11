@@ -40,8 +40,15 @@ jobs:
         run: |
           git fetch --tags --force
           last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -n1)
-          if [ -z "$last" ]; then
-            next="v0.1.0"
+          # android/version.txt berisi versi minor tujuan (X.Y). Bila X.Y.0 lebih tinggi
+          # dari tag terakhir, rilis X.Y.0; selain itu patch naik satu.
+          base="$(tr -d '[:space:]' < android/version.txt).0"
+          if ! [[ "$base" =~ ^[0-9]+\.[0-9]+\.0$ ]]; then
+            echo "::error::android/version.txt harus berisi X.Y, misalnya 0.2"
+            exit 1
+          fi
+          if [ -z "$last" ] || [ "$(printf '%s\n%s\n' "$base" "${last#v}" | sort -V | tail -n1)" != "${last#v}" ]; then
+            next="v$base"
           else
             IFS=. read -r MAJ MIN PAT <<< "${last#v}"
             next="v${MAJ}.${MIN}.$((PAT+1))"

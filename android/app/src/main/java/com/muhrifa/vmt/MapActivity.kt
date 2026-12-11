@@ -16,6 +16,7 @@ import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import com.muhrifa.vmt.databinding.ActivityMapBinding
+import com.muhrifa.vmt.geo.SpatialController
 import com.muhrifa.vmt.routing.RouteController
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -46,6 +47,7 @@ class MapActivity : AppCompatActivity() {
     private var map: MapLibreMap? = null
     private var style: Style? = null
     private lateinit var routeController: RouteController
+    private lateinit var spatialController: SpatialController
 
     // Status yang bertahan saat layar diputar.
     private var basemap = Basemap.OSM
@@ -71,13 +73,19 @@ class MapActivity : AppCompatActivity() {
         restoreState(savedInstanceState)
         setupInsets()
         setupPanel()
-        routeController = RouteController(this, binding, savedInstanceState) {
-            // Lipat panel saat rute tampil supaya garis rute tidak tertutup.
-            if (!panelCollapsed) {
-                panelCollapsed = true
-                applyPanelCollapsed()
-            }
-        }
+        routeController = RouteController(
+            this, binding, savedInstanceState,
+            onRouteShown = {
+                // Lipat panel saat rute tampil supaya garis rute tidak tertutup.
+                if (!panelCollapsed) {
+                    panelCollapsed = true
+                    applyPanelCollapsed()
+                }
+            },
+            // Mode "Cek koordinat" dan pemilihan titik rute saling mematikan (PRD G1).
+            onPickStarted = { spatialController.deactivate() },
+        )
+        spatialController = SpatialController(this, binding, savedInstanceState) { routeController.cancelPick() }
 
         binding.retryButton.setOnClickListener { loadMap() }
         binding.backButton.setOnClickListener { finish() }
@@ -90,6 +98,7 @@ class MapActivity : AppCompatActivity() {
             map = mapLibreMap
             configureMap(mapLibreMap)
             routeController.attachMap(mapLibreMap)
+            spatialController.attachMap(mapLibreMap)
             loadMap()
         }
     }
@@ -126,6 +135,7 @@ class MapActivity : AppCompatActivity() {
             outState.putDouble(KEY_CAM_ZOOM, camera.zoom)
         }
         routeController.saveState(outState)
+        spatialController.saveState(outState)
         binding.mapView.onSaveInstanceState(outState)
     }
 
@@ -246,6 +256,7 @@ class MapActivity : AppCompatActivity() {
             applyBasemap()
             for ((id, visible) in layerVisible) setLayerVisible(loaded, id, visible)
             routeController.onStyleLoaded(loaded)
+            spatialController.onStyleLoaded(loaded)
         }
     }
 
