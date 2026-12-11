@@ -48,6 +48,8 @@ class LandingActivity : AppCompatActivity() {
 
         // Halaman statis, jadi cukup dimuat ulang setiap kali Activity dibuat (termasuk saat layar diputar).
         binding.webView.loadUrl(LANDING_URL)
+
+        UpdateChecker.check(this)
     }
 
     override fun onResume() {

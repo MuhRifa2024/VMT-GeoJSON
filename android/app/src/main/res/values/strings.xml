@@ -94,4 +94,10 @@
     <string name="spatial_info_title">Tentang referensi spasial</string>
     <string name="spatial_info_body">• Data jalan, gedung, dan batas wilayah memakai datum WGS84 dengan koordinat derajat (EPSG:4326).\n\n• Peta di layar memakai proyeksi Web Mercator (EPSG:3857). Di Bandung, skala Mercator kira-kira 1,0072 kali ukuran sebenarnya (1/cos lintang), jadi jarak tidak boleh diukur langsung dari peta Mercator.\n\n• Jarak rute dihitung dari derajat WGS84 dengan rumus haversine, bukan dari Mercator.\n\n• Koordinat meter memakai UTM pada datum WGS84; Bandung berada di zona 48 selatan (EPSG:32748).\n\n• Datum resmi Indonesia (SRGI 2013) berselisih dengan WGS84 jauh di bawah ketelitian data OSM, jadi tidak ada transformasi datum.</string>
     <string name="dialog_ok">Tutup</string>
+
+    <!-- Pemberitahuan versi baru. -->
+    <string name="update_title">Versi baru tersedia</string>
+    <string name="update_message">Versi %1$s sudah terbit (terpasang: %2$s). Unduh vmt-v%1$s.apk dari halaman rilis, lalu buka file itu dan pasang menimpa versi ini.</string>
+    <string name="update_download">Unduh</string>
+    <string name="update_later">Nanti</string>
 </resources>

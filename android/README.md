@@ -26,6 +26,13 @@ Yang dikerjakan pemilik di laptop hanya: mengedit file, `git commit`, `git push`
 3. Buka file APK di HP dan izinkan "Instal dari sumber tidak dikenal" bila diminta.
 4. Versi rilis berikutnya bisa langsung dipasang menimpa versi lama, karena ditandatangani keystore yang sama.
 
+### Pemberitahuan versi baru
+
+- Mulai `v0.2.1`, saat aplikasi dibuka dengan internet, aplikasi menanyakan rilis terbaru ke `api.github.com` (sekali per pembukaan aplikasi). Bila ada versi lebih baru, muncul dialog "Versi baru tersedia" dengan tombol **Unduh** yang membuka halaman rilis di browser.
+- Pemasangan tetap manual: buka APK yang terunduh lalu pasang menimpa. Memasang sendiri butuh izin tambahan yang tidak diizinkan PRD.
+- Tanpa internet, saat GitHub membatasi permintaan (sekitar 60 per jam per alamat internet), atau pada APK debug (`0.0.0-dev`), pemeriksaan dilewati tanpa pesan.
+- Hanya halaman `https://github.com/MuhRifa2024/VMT-GeoJSON/releases/...` yang bisa dibuka dari dialog ini. Kode: `UpdateChecker.kt`.
+
 ### APK debug (untuk mencoba branch)
 
 1. Push ke branch selain `main` (misalnya `android-app`). Workflow **Android debug** berjalan otomatis.
@@ -231,6 +238,7 @@ Centang satu per satu setelah semua fase selesai. Butir bertanda (C) baru bisa d
 
 **Rilis (C)**
 - [ ] APK dari halaman Releases terpasang di HP dan bisa memperbarui versi rilis sebelumnya tanpa menghapus aplikasi.
+- [ ] Dengan `v0.2.1` terpasang dan rilis yang lebih baru sudah terbit, membuka aplikasi memunculkan "Versi baru tersedia"; "Unduh" membuka halaman rilis.
 
 ## Versi yang dipilih
 
